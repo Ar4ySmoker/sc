@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import api from "../lib/api";
 import { Post, Community } from "../types";
 import PostCard from "../components/ui/PostCard";
+import Artur from "../components/artur/Artur";
+
 
 export default function HomePage() {
   const [posts, setPosts] = useState<Post[]>([]);
@@ -30,7 +32,7 @@ export default function HomePage() {
   }, [sort]);
 
   return (
-    <div className="flex gap-6">
+    <><div className="flex gap-6">
       <div className="flex-1 min-w-0">
         <div className="flex gap-2 mb-4">
           <button
@@ -68,25 +70,20 @@ export default function HomePage() {
                 key={post.id}
                 post={post}
                 onVote={(id, val) => {
-                  setPosts((prev) =>
-                    prev.map((p) =>
-                      p.id === id
-                        ? {
-                            ...p,
-                            upvotes: val === 1 ? p.upvotes + 1 : p.upvotes,
-                            downvotes:
-                              val === -1 ? p.downvotes + 1 : p.downvotes,
-                          }
-                        : p,
-                    ),
+                  setPosts((prev) => prev.map((p) => p.id === id
+                    ? {
+                      ...p,
+                      upvotes: val === 1 ? p.upvotes + 1 : p.upvotes,
+                      downvotes: val === -1 ? p.downvotes + 1 : p.downvotes,
+                    }
+                    : p
+                  )
                   );
-                }}
-              />
+                } } />
             ))}
           </div>
         )}
 
-        <div className="text-[30px] font-bold">Привет</div>
       </div>
 
       <aside className="w-64 shrink-0 hidden md:block">
@@ -114,7 +111,11 @@ export default function HomePage() {
           </Link>
         </div>
       </aside>
-            <div>привет</div>
+
     </div>
+    <Artur />
+    
+
+    </>
   );
 }
