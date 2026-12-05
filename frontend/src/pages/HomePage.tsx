@@ -113,7 +113,7 @@ export default function HomePage() {
       </aside>
 
     </div>
-    <Artur />
+    {/* <Artur /> */}
     
 
     </>
