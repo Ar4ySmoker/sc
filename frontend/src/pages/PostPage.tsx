@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, useNavigate } from 'react-router-dom'
 import api from '../lib/api'
 import { Post, Comment } from '../types'
 import CommentTree from '../components/ui/CommentTree'
@@ -7,6 +7,7 @@ import { useAuthStore } from '../store/authStore'
 
 export default function PostPage() {
   const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
   const user = useAuthStore((s) => s.user)
   const [post, setPost] = useState<Post | null>(null)
   const [comments, setComments] = useState<Comment[]>([])
@@ -34,6 +35,12 @@ export default function PostPage() {
     const res = await api.post(`/comments/${id}`, { content: newComment })
     setComments((prev) => [{ ...res.data, replies: [] }, ...prev])
     setNewComment('')
+  }
+
+  const deletePost = async () => {
+    if (!window.confirm('Delete this post?')) return
+    await api.delete(`/posts/${id}`)
+    navigate('/')
   }
 
   const handleReplyAdded = (reply: Comment, parentId: string) => {
@@ -66,6 +73,14 @@ export default function PostPage() {
           <span>{post.upvotes - post.downvotes} points</span>
           <span>{comments.length} comments</span>
         </div>
+        {user?.id === post.author_id && (
+          <button
+            onClick={deletePost}
+            className="mt-3 text-xs text-red-500 hover:text-red-700 font-medium"
+          >
+            Delete post
+          </button>
+        )}
       </div>
 
       {user && (

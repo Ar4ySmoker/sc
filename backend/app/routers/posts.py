@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, delete, or_, and_
 from sqlalchemy.orm import selectinload
 from app.db.session import get_db
-from app.models.models import Post, Community, Vote, User
+from app.models.models import Post, Community, Vote, Comment, User
 from app.schemas.schemas import PostCreate, PostOut, VoteRequest
 from app.core.deps import get_current_user
 
@@ -123,3 +123,29 @@ async def vote(
 
     await db.commit()
     return {"message": "Vote recorded"}
+
+@router.delete("/{post_id}")
+async def delete_post(
+    post_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    result = await db.execute(select(Post).where(Post.id == post_id))
+    post = result.scalar_one_or_none()
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found")
+    if post.author_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not authorized")
+
+    comment_ids = (await db.execute(select(Comment.id).where(Comment.post_id == post_id))).scalars().all()
+
+    await db.execute(delete(Vote).where(
+        or_(
+            and_(Vote.target_type == "post", Vote.target_id == post.id),
+            and_(Vote.target_type == "comment", Vote.target_id.in_(comment_ids))
+        )
+    ))
+    await db.execute(delete(Comment).where(Comment.post_id == post_id))
+    await db.delete(post)
+    await db.commit()
+    return {"message": "Post deleted"}

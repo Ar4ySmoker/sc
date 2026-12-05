@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
+from sqlalchemy import select, func, delete, or_, and_
 from app.db.session import get_db
-from app.models.models import Community, CommunityMember, User
+from app.models.models import Community, CommunityMember, Post, Comment, Vote, User
 from app.schemas.schemas import CommunityCreate, CommunityOut
 from app.core.deps import get_current_user
 
@@ -79,3 +79,36 @@ async def leave_community(
     await db.delete(member)
     await db.commit()
     return {"message": "Left community"}
+
+@router.delete("/{community_id}")
+async def delete_community(
+    community_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    result = await db.execute(select(Community).where(Community.id == community_id))
+    community = result.scalar_one_or_none()
+    if not community:
+        raise HTTPException(status_code=404, detail="Community not found")
+    if community.created_by != current_user.id:
+        raise HTTPException(status_code=403, detail="Not authorized")
+
+    post_ids = (await db.execute(select(Post.id).where(Post.community_id == community.id))).scalars().all()
+    comment_ids = []
+    if post_ids:
+        comment_ids = (await db.execute(select(Comment.id).where(Comment.post_id.in_(post_ids)))).scalars().all()
+
+    if post_ids or comment_ids:
+        await db.execute(delete(Vote).where(
+            or_(
+                and_(Vote.target_type == "post", Vote.target_id.in_(post_ids)),
+                and_(Vote.target_type == "comment", Vote.target_id.in_(comment_ids))
+            )
+        ))
+    if post_ids:
+        await db.execute(delete(Comment).where(Comment.post_id.in_(post_ids)))
+        await db.execute(delete(Post).where(Post.community_id == community.id))
+    await db.execute(delete(CommunityMember).where(CommunityMember.community_id == community.id))
+    await db.delete(community)
+    await db.commit()
+    return {"message": "Community deleted"}
