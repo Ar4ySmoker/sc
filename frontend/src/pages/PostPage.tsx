@@ -55,6 +55,13 @@ export default function PostPage() {
         <div className="text-xs text-gray-500 mb-2">Posted by {post.author?.username}</div>
         <h1 className="text-xl font-bold text-gray-900 mb-2">{post.title}</h1>
         {post.content && <p className="text-gray-700 text-sm leading-relaxed">{post.content}</p>}
+        {post.image_url && (
+          <img
+            src={post.image_url}
+            alt={post.title}
+            className="mt-3 rounded-lg w-full object-cover"
+          />
+        )}
         <div className="flex gap-4 mt-3 text-sm text-gray-500">
           <span>{post.upvotes - post.downvotes} points</span>
           <span>{comments.length} comments</span>

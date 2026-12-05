@@ -18,7 +18,7 @@ async def create_community(
     if result.scalar_one_or_none():
         raise HTTPException(status_code=400, detail="Community name already taken")
 
-    community = Community(name=data.name, description=data.description, created_by=current_user.id)
+    community = Community(name=data.name, description=data.description, banner_url=data.banner_url, created_by=current_user.id)
     db.add(community)
     await db.flush()
 

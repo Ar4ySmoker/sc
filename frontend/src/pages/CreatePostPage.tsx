@@ -7,13 +7,18 @@ export default function CreatePostPage() {
   const navigate = useNavigate()
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
+  const [imageUrl, setImageUrl] = useState('')
   const [error, setError] = useState('')
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
     try {
-      const res = await api.post(`/posts/${communityId}`, { title, content })
+      const res = await api.post(`/posts/${communityId}`, {
+        title,
+        content,
+        image_url: imageUrl || null,
+      })
       navigate(`/post/${res.data.id}`)
     } catch {
       setError('Failed to create post')
@@ -42,6 +47,15 @@ export default function CreatePostPage() {
             onChange={(e) => setContent(e.target.value)}
             rows={5}
             className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500 resize-none"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Image URL (optional)</label>
+          <input
+            value={imageUrl}
+            onChange={(e) => setImageUrl(e.target.value)}
+            placeholder="https://example.com/image.jpg"
+            className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
           />
         </div>
         <button type="submit" className="bg-brand-600 text-white px-6 py-2 rounded-lg font-medium hover:bg-brand-700">

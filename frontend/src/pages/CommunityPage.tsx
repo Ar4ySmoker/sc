@@ -46,6 +46,13 @@ export default function CommunityPage() {
   return (
     <div className="flex gap-6">
       <div className="flex-1 min-w-0">
+        {community.banner_url && (
+          <img
+            src={community.banner_url}
+            alt={`c/${community.name} banner`}
+            className="w-full h-32 md:h-48 object-cover rounded-xl mb-4"
+          />
+        )}
         <div className="flex gap-2 mb-4">
           {['new', 'top'].map((s) => (
             <button
