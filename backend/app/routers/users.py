@@ -25,7 +25,9 @@ async def user_posts(username: str, db: AsyncSession = Depends(get_db)):
         raise HTTPException(status_code=404, detail="User not found")
 
     posts = await db.execute(
-        select(Post).where(Post.author_id == user.id).order_by(Post.created_at.desc())
+        select(Post).where(Post.author_id == user.id)
+        .options(selectinload(Post.author))
+        .order_by(Post.created_at.desc())
     )
     return posts.scalars().all()
 
@@ -37,6 +39,21 @@ async def user_comments(username: str, db: AsyncSession = Depends(get_db)):
         raise HTTPException(status_code=404, detail="User not found")
 
     comments = await db.execute(
-        select(Comment).where(Comment.author_id == user.id).order_by(Comment.created_at.desc())
+        select(Comment).where(Comment.author_id == user.id)
+        .options(selectinload(Comment.author))
+        .order_by(Comment.created_at.desc())
     )
-    return comments.scalars().all()
+    return [
+        CommentOut(
+            id=c.id,
+            post_id=c.post_id,
+            author_id=c.author_id,
+            parent_id=c.parent_id,
+            content=c.content,
+            upvotes=c.upvotes,
+            created_at=c.created_at,
+            author=UserOut.model_validate(c.author),
+            replies=[],
+        )
+        for c in comments.scalars().all()
+    ]

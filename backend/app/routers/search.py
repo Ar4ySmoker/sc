@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, or_
+from sqlalchemy.orm import selectinload
 from app.db.session import get_db
 from app.models.models import Post, Community
 from app.schemas.schemas import PostOut, CommunityOut
@@ -15,7 +16,9 @@ async def search_posts(q: str = Query(..., min_length=1), db: AsyncSession = Dep
                 Post.title.ilike(f"%{q}%"),
                 Post.content.ilike(f"%{q}%")
             )
-        ).order_by(Post.created_at.desc()).limit(20)
+        )
+        .options(selectinload(Post.author))
+        .order_by(Post.created_at.desc()).limit(20)
     )
     return result.scalars().all()
 
