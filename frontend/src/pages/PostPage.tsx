@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, useNavigate } from 'react-router-dom'
 import api from '../lib/api'
 import { Post, Comment } from '../types'
 import CommentTree from '../components/ui/CommentTree'
@@ -7,6 +7,7 @@ import { useAuthStore } from '../store/authStore'
 
 export default function PostPage() {
   const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
   const user = useAuthStore((s) => s.user)
   const [post, setPost] = useState<Post | null>(null)
   const [comments, setComments] = useState<Comment[]>([])
@@ -36,6 +37,12 @@ export default function PostPage() {
     setNewComment('')
   }
 
+  const deletePost = async () => {
+    if (!window.confirm('Delete this post?')) return
+    await api.delete(`/posts/${id}`)
+    navigate('/')
+  }
+
   const handleReplyAdded = (reply: Comment, parentId: string) => {
     const addReply = (list: Comment[]): Comment[] =>
       list.map((c) =>
@@ -55,10 +62,25 @@ export default function PostPage() {
         <div className="text-xs text-gray-500 mb-2">Posted by {post.author?.username}</div>
         <h1 className="text-xl font-bold text-gray-900 mb-2">{post.title}</h1>
         {post.content && <p className="text-gray-700 text-sm leading-relaxed">{post.content}</p>}
+        {post.image_url && (
+          <img
+            src={post.image_url}
+            alt={post.title}
+            className="mt-3 rounded-lg w-full object-cover"
+          />
+        )}
         <div className="flex gap-4 mt-3 text-sm text-gray-500">
           <span>{post.upvotes - post.downvotes} points</span>
           <span>{comments.length} comments</span>
         </div>
+        {user?.id === post.author_id && (
+          <button
+            onClick={deletePost}
+            className="mt-3 text-xs text-red-500 hover:text-red-700 font-medium"
+          >
+            Delete post
+          </button>
+        )}
       </div>
 
       {user && (

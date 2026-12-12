@@ -6,13 +6,18 @@ export default function CreateCommunityPage() {
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [bannerUrl, setBannerUrl] = useState("");
   const [error, setError] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     try {
-      await api.post("/communities/", { name, description });
+      await api.post("/communities/", {
+        name,
+        description,
+        banner_url: bannerUrl || null,
+      });
       navigate(`/c/${name}`);
     } catch (err: any) {
       setError(err.response?.data?.detail || "Failed to create community");
@@ -53,6 +58,17 @@ export default function CreateCommunityPage() {
             onChange={(e) => setDescription(e.target.value)}
             rows={3}
             className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500 resize-none"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Banner URL (optional)
+          </label>
+          <input
+            value={bannerUrl}
+            onChange={(e) => setBannerUrl(e.target.value)}
+            placeholder="https://example.com/banner.jpg"
+            className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
           />
         </div>
         <button

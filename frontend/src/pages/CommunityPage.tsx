@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useNavigate } from 'react-router-dom'
 import api from '../lib/api'
 import { Community, Post } from '../types'
 import PostCard from '../components/ui/PostCard'
@@ -7,6 +7,7 @@ import { useAuthStore } from '../store/authStore'
 
 export default function CommunityPage() {
   const { name } = useParams<{ name: string }>()
+  const navigate = useNavigate()
   const user = useAuthStore((s) => s.user)
   const [community, setCommunity] = useState<Community | null>(null)
   const [posts, setPosts] = useState<Post[]>([])
@@ -40,12 +41,26 @@ export default function CommunityPage() {
     setJoined(!joined)
   }
 
+  const deleteCommunity = async () => {
+    if (!community) return
+    if (!window.confirm('Delete this community and all its posts?')) return
+    await api.delete(`/communities/${community.id}`)
+    navigate('/')
+  }
+
   if (error) return <p className="text-red-500 text-sm">{error}</p>
   if (!community) return <p className="text-gray-500">Loading...</p>
 
   return (
     <div className="flex gap-6">
       <div className="flex-1 min-w-0">
+        {community.banner_url && (
+          <img
+            src={community.banner_url}
+            alt={`c/${community.name} banner`}
+            className="w-full h-32 md:h-48 object-cover rounded-xl mb-4"
+          />
+        )}
         <div className="flex gap-2 mb-4">
           {['new', 'top'].map((s) => (
             <button
@@ -81,6 +96,14 @@ export default function CommunityPage() {
               >
                 Create post
               </Link>
+              {user.id === community.created_by && (
+                <button
+                  onClick={deleteCommunity}
+                  className="block text-center w-full mt-2 py-2 rounded-lg text-sm font-medium border border-red-200 text-red-600 hover:bg-red-50"
+                >
+                  Delete community
+                </button>
+              )}
             </>
           )}
         </div>

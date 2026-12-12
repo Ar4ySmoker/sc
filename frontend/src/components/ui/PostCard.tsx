@@ -37,6 +37,13 @@ export default function PostCard({ post, onVote }: Props) {
           {post.content && (
             <p className="text-sm text-gray-600 mt-1 line-clamp-2">{post.content}</p>
           )}
+          {post.image_url && (
+            <img
+              src={post.image_url}
+              alt={post.title}
+              className="mt-2 rounded-lg w-full max-h-64 object-cover"
+            />
+          )}
         </div>
       </div>
     </div>

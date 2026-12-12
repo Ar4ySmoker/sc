@@ -30,6 +30,7 @@ class UserOut(BaseModel):
 class CommunityCreate(BaseModel):
     name: str
     description: Optional[str] = None
+    banner_url: Optional[str] = None
 
 class CommunityOut(BaseModel):
     id: UUID

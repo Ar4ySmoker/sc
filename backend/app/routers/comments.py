@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 from app.db.session import get_db
 from app.models.models import Comment, User
-from app.schemas.schemas import CommentCreate, CommentOut
+from app.schemas.schemas import CommentCreate, CommentOut, UserOut
 from app.core.deps import get_current_user
 
 router = APIRouter(prefix="/comments", tags=["comments"])
@@ -31,7 +31,17 @@ async def create_comment(
     db.add(comment)
     await db.commit()
     await db.refresh(comment)
-    return comment
+    return CommentOut(
+        id=comment.id,
+        post_id=comment.post_id,
+        author_id=comment.author_id,
+        parent_id=comment.parent_id,
+        content=comment.content,
+        upvotes=comment.upvotes,
+        created_at=comment.created_at,
+        author=UserOut.model_validate(current_user),
+        replies=[],
+    )
 
 @router.get("/{post_id}", response_model=list[CommentOut])
 async def get_comments(post_id: str, db: AsyncSession = Depends(get_db)):
