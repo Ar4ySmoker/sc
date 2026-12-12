@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Занятие 2 — Посты, комментарии и голосование + вход</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --panel: #181b23;
+    --panel2: #1f232e;
+    --border: #2a2f3a;
+    --text: #e6e9ef;
+    --muted: #9aa3b2;
+    --accent: #6c8cff;
+    --accent2: #4fd1c5;
+    --warn: #f0b429;
+    --danger: #f26d6d;
+    --good: #4caf7d;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .layout { display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
+
+  /* Sidebar */
+  .sidebar {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 20px 16px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  .sidebar h1 { font-size: 16px; margin: 0 0 4px; }
+  .sidebar .sub { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+  .sidebar nav a {
+    display: block;
+    padding: 7px 10px;
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 2px;
+  }
+  .sidebar nav a:hover { background: var(--panel2); color: var(--text); text-decoration: none; }
+  .sidebar nav a .t { color: var(--accent2); font-weight: 600; margin-right: 6px; }
+
+  /* Main */
+  .main { padding: 28px 40px 80px; max-width: 920px; }
+  header.hero { margin-bottom: 24px; }
+  header.hero .kicker { color: var(--accent2); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+  header.hero h2 { margin: 4px 0 8px; font-size: 26px; }
+  header.hero p { color: var(--muted); margin: 0; }
+
+  /* Timer */
+  .timer-bar {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 16px; margin: 18px 0 30px;
+  }
+  .timer-bar .clock { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+  .timer-bar button {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 14px; cursor: pointer; font-size: 13px;
+  }
+  .timer-bar button:hover { border-color: var(--accent); }
+  .timer-bar button.primary { background: var(--accent); border-color: var(--accent); color: #0f1117; font-weight: 600; }
+
+  /* Sections */
+  section.block {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 22px;
+    margin-bottom: 18px;
+  }
+  section.block.done { opacity: .6; }
+  .block-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .block-head input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--good); cursor: pointer; }
+  .block-head .time {
+    background: var(--accent2); color: #0f1117; font-weight: 700; font-size: 12px;
+    padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+  }
+  .block-head h3 { margin: 0; font-size: 17px; }
+  h4 { margin: 18px 0 8px; font-size: 14px; color: var(--accent2); }
+  p { margin: 6px 0; }
+  ul, ol { margin: 6px 0; padding-left: 22px; }
+  li { margin: 3px 0; }
+
+  code {
+    background: var(--panel2); border: 1px solid var(--border);
+    border-radius: 5px; padding: 1px 6px; font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    font-size: 12.5px; color: #c9d4ff;
+  }
+  pre {
+    background: #0b0d13; border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 16px; overflow-x: auto; margin: 10px 0;
+  }
+  pre code { background: none; border: none; padding: 0; color: #d8e0f0; }
+
+  .note {
+    border-left: 3px solid var(--warn); background: rgba(240,180,41,.08);
+    padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 12px 0;
+    font-size: 13.5px;
+  }
+  .note.danger { border-left-color: var(--danger); background: rgba(242,109,109,.08); }
+  .note.good { border-left-color: var(--good); background: rgba(76,175,125,.08); }
+
+  .ref { color: var(--muted); font-size: 12.5px; }
+  .ref b { color: var(--accent2); font-weight: 600; }
+
+  details {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 14px; margin: 8px 0;
+  }
+  details summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+  details[open] summary { margin-bottom: 8px; }
+  details .answer { color: var(--text); }
+
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 13.5px; }
+  th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--panel2); color: var(--accent2); }
+
+  .chip { display: inline-block; background: var(--panel2); border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; font-size: 12px; margin: 2px 2px 2px 0; }
+
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; }
+    .main { padding: 20px 16px 60px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <aside class="sidebar">
+    <h1>Занятие 2</h1>
+    <div class="sub">«Посты, комментарии, голосование + вход» · 2 часа</div>
+    <nav>
+      <a href="#goals"><span class="t">◆</span>Цель занятия</a>
+      <a href="#terms"><span class="t">◆</span>Словарь терминов</a>
+      <a href="#partA"><span class="t">A</span>Подготовка учителя</a>
+      <a href="#partB"><span class="t">B</span>Требования к ученикам</a>
+      <a href="#partD"><span class="t">D</span>Поминутный план</a>
+      <a href="#partE"><span class="t">E</span>Баг ProtectedRoute</a>
+      <a href="#partF"><span class="t">F</span>Мини-квиз</a>
+      <a href="#partG"><span class="t">G</span>Подводные камни</a>
+      <a href="#next"><span class="t">◆</span>Занятие 3</a>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <header class="hero">
+      <div class="kicker">Шпаргалка учителя</div>
+      <h2>Занятие 2 — Посты, комментарии и голосование + вход в приложение</h2>
+      <p>Формат: изучаем готовый код, а не пишем его. Учитель показывает и объясняет, ученики смотрят код и пробуют руками в Swagger и в браузере.</p>
+    </header>
+
+    <div class="timer-bar">
+      <div class="clock" id="clock">00:00</div>
+      <button id="btnStart" class="primary">Старт</button>
+      <button id="btnPause">Пауза</button>
+      <button id="btnReset">Сброс</button>
+    </div>
+
+    <!-- GOALS -->
+    <section class="block" id="goals">
+      <div class="block-head">
+        <input type="checkbox" data-id="goals">
+        <h3>Цель занятия</h3>
+      </div>
+      <p>К концу урока каждый ученик:</p>
+      <ul>
+        <li>понимает, как устроен CRUD постов (создание → чтение → голосование → удаление);</li>
+        <li>разбирается во вложенных комментариях (дерево через <code>parent_id</code>);</li>
+        <li>понимает разницу между <code>401</code> (не авторизован) и <code>403</code> (не твой объект);</li>
+        <li>понимает, зачем нужен <code>selectinload</code> и что такое N+1;</li>
+        <li>видит фронтенд-цепочку: форма → Zustand store → axios → токен → запрос к API.</li>
+      </ul>
+    </section>
+
+    <!-- TERMS -->
+    <section class="block" id="terms">
+      <div class="block-head">
+        <input type="checkbox" data-id="terms">
+        <h3>Словарь терминов</h3>
+      </div>
+      <ul>
+        <li><b>CRUD</b> — Create / Read / Update / Delete — четыре базовых действия с данными.</li>
+        <li><b>Сортировка (<code>order_by</code>)</b> — порядок выдачи строк из БД: <code>new</code> (по дате) / <code>top</code> (по голосам).</li>
+        <li><b><code>selectinload</code></b> — способ загрузить связанные объекты (например автора поста) одним дополнительным запросом, чтобы не дёргать БД по одному разу на каждый пост.</li>
+        <li><b>N+1</b> — анти-паттерн: 1 запрос на список + N запросов на каждую строку. <code>selectinload</code> его убирает.</li>
+        <li><b><code>parent_id</code></b> — ссылка комментария на родителя (сам на себя), так строятся вложенные ветки.</li>
+        <li><b>401 vs 403</b> — <code>401</code> «я не знаю, кто ты» (нет/битый токен), <code>403</code> «я знаю тебя, но тебе нельзя» (не твой пост).</li>
+        <li><b><code>localStorage</code></b> — хранилище браузера, куда фронтенд кладёт JWT-токен между перезагрузками.</li>
+        <li><b>Interceptor</b> — функция-«перехватчик» axios, которая меняет каждый запрос/ответ (подставляет заголовок, ловит 401).</li>
+        <li><b>Zustand store</b> — глобальное состояние на фронтенде (кто сейчас залогинен).</li>
+      </ul>
+    </section>
+
+    <!-- PART A -->
+    <section class="block" id="partA">
+      <div class="block-head">
+        <input type="checkbox" data-id="partA">
+        <h3>Часть A · Подготовка учителя</h3>
+      </div>
+      <div class="ref">Разово, ДО занятия.</div>
+
+      <div class="note good">
+        <b>Статус на сейчас:</b><br>
+        ✅ Занятие 1 пройдено: ученики умеют запускать бэкенд и открывать Swagger.<br>
+        ✅ Общая БД работает, таблицы созданы (миграции прогонял только учитель).<br>
+        ✅ Бэкенд и фронтенд готовы к демо (лента, посты, комментарии, голосование работают).
+      </div>
+
+      <h4>Что сделать учителю до урока</h4>
+      <ol>
+        <li><b>Запустить бэкенд</b> у себя (для демо и для учеников, если они подключаются к твоему ноутбуку):
+          <pre><code>cd backend
+.venv\Scripts\activate
+uvicorn app.main:app --reload</code></pre>
+        </li>
+        <li><b>Запустить фронтенд</b> для эффекта «вау»:
+          <pre><code>cd frontend
+npm run dev</code></pre>
+        </li>
+        <li><b>Заранее создать тестовые данные</b> (или попросить учеников сделать это в занятии 1):
+          <ul>
+            <li>сообщество, 2–3 поста, несколько комментариев (один из них — ответ на другой, чтобы показать дерево);</li>
+            <li>два разных пользователя: <code>alice</code> и <code>bob</code>, чтобы показать <code>403</code> («нельзя удалить чужой пост»).</li>
+          </ul>
+        </li>
+        <li><b>Проверить, что у учеников общая БД</b> (строка подключения из <code>.env.example</code> уже предзаполнена, как в занятии 1).</li>
+      </ol>
+
+      <details>
+        <summary>Шпаргалка понятий (чтобы уверенно объяснять)</summary>
+        <div class="answer">
+          <ul>
+            <li><b><code>response_model</code></b> — FastAPI сам превращает ORM-объект в JSON и <b>вырезает лишние поля</b> (например <code>password_hash</code>). Схемы — в <code>backend/app/schemas/schemas.py</code>.</li>
+            <li><b><code>Depends(get_current_user)</code></b> — эндпоинт требует токен: без него FastAPI вернёт <code>401</code> ещё до входа в функцию.</li>
+            <li><b><code>scalar_one_or_none()</code></b> — «верни одну строку или <code>None</code>»; если <code>None</code> — кидаем <code>404</code>.</li>
+            <li><b><code>order_by(Post.upvotes.desc())</code></b> — сортировка по убыванию голосов; <code>Post.created_at.desc()</code> — сначала свежие.</li>
+            <li><b><code>async</code>/<code>await</code></b> — пока упрощённо: «FastAPI сам управляет ожиданием БД, мы пишем <code>await db.execute(...)</code>».</li>
+          </ul>
+        </div>
+      </details>
+    </section>
+
+    <!-- PART B -->
+    <section class="block" id="partB">
+      <div class="block-head">
+        <input type="checkbox" data-id="partB">
+        <h3>Часть B · Требования к ученикам (повтор из занятия 1)</h3>
+      </div>
+      <ul>
+        <li>Запускать бэкенд (<code>uvicorn app.main:app --reload</code>) и открывать <code>http://localhost:8000/docs</code>.</li>
+        <li>Регистрироваться и логиниться через Swagger (<code>POST /auth/register</code>, <code>POST /auth/login</code>).</li>
+        <li>Вставлять токен в Swagger: кнопка <b>Authorize</b> → <code>Bearer &lt;токен&gt;</code>.</li>
+        <li>Понимать модель данных: <code>User</code>, <code>Community</code>, <code>Post</code>, <code>Comment</code>, <code>Vote</code> (из занятия 1).</li>
+      </ul>
+    </section>
+
+    <!-- PART D -->
+    <section class="block" id="partD">
+      <div class="block-head">
+        <input type="checkbox" data-id="partD">
+        <h3>Часть D · Поминутный план</h3>
+      </div>
+
+      <h4>0:00–0:10 · Вводная и демо</h4>
+      <ul>
+        <li>Что добавляем к соцсети: <b>посты, комментарии, голоса, вход через браузер</b>.</li>
+        <li><b>Демо вживую</b>: залогиниться во фронтенде, показать ленту → открыть пост → оставить комментарий и ответ → проголосовать → удалить свой пост.</li>
+        <li>Ввести словарь терминов (CRUD, N+1, 401 vs 403, interceptor).</li>
+      </ul>
+
+      <h4>0:10–0:30 · Бэкенд: посты (<code>posts.py</code>)</h4>
+      <p>Читаем <code>backend/app/routers/posts.py</code> по порядку:</p>
+      <table>
+        <tr><th>Метод и путь</th><th>Строка</th><th>Суть</th></tr>
+        <tr><td><code>POST /posts/{community_id}</code></td><td><code>:12</code></td><td>проверяем, что сообщество есть, создаём <code>Post</code> с <code>author_id=current_user.id</code></td></tr>
+        <tr><td><code>GET /posts/community/{name}?sort=new</code></td><td><code>:35</code></td><td>ищем сообщество по имени, затем посты; разобрать <code>order_by</code> и <code>selectinload(Post.author)</code></td></tr>
+        <tr><td><code>GET /posts/feed</code></td><td><code>:54</code></td><td>только посты тех сообществ, где я состою (<code>CommunityMember</code>)</td></tr>
+        <tr><td><code>GET /posts/{post_id}</code></td><td><code>:74</code></td><td><code>scalar_one_or_none</code>, иначе <code>404</code></td></tr>
+        <tr><td><code>POST /posts/vote</code></td><td><code>:84</code></td><td>три случая: нет голоса → создать; есть такой же → удалить; есть другой → сменить. Затем пересчёт <code>upvotes</code>/<code>downvotes</code> (<code>:117</code>)</td></tr>
+        <tr><td><code>DELETE /posts/{post_id}</code></td><td><code>:127</code></td><td><b>ключевой момент <code>403</code></b> (<code>:137</code>): удалять можно только свой пост; затем чистятся голоса и комментарии</td></tr>
+      </table>
+      <div class="note">Обратить внимание: <code>POST /posts/vote</code> (<code>:84</code>) объявлен <b>раньше</b> <code>GET /posts/{post_id}</code> (<code>:74</code>) — иначе FastAPI принял бы слово <code>vote</code> за <code>post_id</code>.</div>
+
+      <h4>0:30–0:45 · Бэкенд: комментарии (<code>comments.py</code>)</h4>
+      <ul>
+        <li><code>build_tree</code> (<code>:12</code>) — рекурсивно собирает список комментариев в дерево по <code>parent_id</code>.</li>
+        <li><code>POST /comments/{post_id}</code> (<code>:18</code>) — создание комментария; поле <code>parent_id</code> (может быть <code>null</code> = комментарий верхнего уровня).</li>
+        <li><code>GET /comments/{post_id}</code> (<code>:46</code>) — загружаем авторов через <code>selectinload(Comment.author)</code>, сортируем по дате, возвращаем <code>build_tree</code>.</li>
+        <li>Связь с моделью <code>Comment</code> (<code>models.py:70</code>) — <code>parent_id</code> ссылается сам на себя (<code>ForeignKey("comments.id")</code>).</li>
+      </ul>
+
+      <h4>0:45–1:00 · Практика в Swagger (бэкенд)</h4>
+      <p>Каждый ученик сам:</p>
+      <ol>
+        <li>Создать сообщество <code>POST /communities/</code> (если нет).</li>
+        <li>Создать пост <code>POST /posts/{community_id}</code>.</li>
+        <li>Получить посты <code>GET /posts/community/{name}?sort=new</code>.</li>
+        <li>Проголосовать за пост <code>POST /posts/vote</code> с <code>value=1</code>, потом <code>value=1</code> ещё раз (голос снимется).</li>
+        <li>Создать комментарий <code>POST /comments/{post_id}</code>, затем ответ на него с <code>parent_id</code>.</li>
+        <li><code>GET /comments/{post_id}</code> — увидеть дерево <code>replies</code>.</li>
+        <li>Попробовать удалить <b>чужой</b> пост <code>DELETE /posts/{post_id}</code> → <code>403</code>.</li>
+      </ol>
+
+      <h4>1:00–1:30 · Фронтенд: вход в приложение</h4>
+      <p>Читаем файлы по порядку, рисуем цепочку <b>«форма → store → axios → токен → запрос»</b>:</p>
+      <ul>
+        <li><code>frontend/src/lib/api.ts</code>:
+          <ul>
+            <li><code>:3</code> — axios-инстанс с <code>baseURL</code> из <code>.env</code> (<code>VITE_API_URL</code>).</li>
+            <li><code>:7</code> — <b>request interceptor</b>: перед каждым запросом кладёт <code>Authorization: Bearer &lt;токен&gt;</code> из <code>localStorage</code>.</li>
+            <li><code>:13</code> — <b>response interceptor</b>: при <code>401</code> чистит токены и редиректит на <code>/login</code> (кроме самих <code>/auth/</code> запросов).</li>
+          </ul>
+        </li>
+        <li><code>frontend/src/store/authStore.ts</code>:
+          <ul>
+            <li><code>login</code> (<code>:18</code>) — POST на <code>/auth/login</code>, сохраняет <code>access_token</code>/<code>refresh_token</code> в <code>localStorage</code>, потом <code>GET /auth/me</code> и кладёт пользователя в store.</li>
+            <li><code>logout</code> (<code>:30</code>) — чистит <code>localStorage</code> и сбрасывает <code>user</code>.</li>
+          </ul>
+        </li>
+        <li><code>LoginPage.tsx</code> — форма (email/пароль) → <code>useAuthStore().login()</code> → <code>navigate('/')</code>.</li>
+        <li><code>RegisterPage.tsx</code> — форма → <code>register()</code> → <code>navigate('/login')</code>; ошибку показывает из <code>err.response.data.detail</code> (<code>:20</code>).</li>
+        <li><code>App.tsx:16</code> — <b><code>ProtectedRoute</code></b> (разбор в Части E).</li>
+      </ul>
+
+      <h4>1:30–1:45 · Практика в браузере (фронтенд)</h4>
+      <p>Каждый ученик:</p>
+      <ol>
+        <li>Запускает фронтенд <code>npm run dev</code>, открывает <code>http://localhost:5173</code>.</li>
+        <li>Регистрируется и логинится.</li>
+        <li>Создаёт сообщество и пост через интерфейс.</li>
+        <li>Открывает пост, пишет комментарий и ответ.</li>
+        <li>Голосует (▲/▼) на ленте.</li>
+        <li>Удаляет свой пост и убеждается, что чужой удалить нельзя.</li>
+      </ol>
+
+      <h4>1:45–2:00 · Итоги и мини-квиз</h4>
+      <p>См. Часть F.</p>
+    </section>
+
+    <!-- PART E -->
+    <section class="block" id="partE">
+      <div class="block-head">
+        <input type="checkbox" data-id="partE">
+        <h3>Часть E · Разбор «бага»: отключённый <code>ProtectedRoute</code></h3>
+      </div>
+      <p>В <code>frontend/src/App.tsx:16-20</code> защита маршрута сейчас <b>закомментирована</b>:</p>
+      <pre><code>function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  // const user = useAuthStore((s) => s.user)
+  // if (!user) return &lt;Navigate to="/login" replace /&gt;
+  return &lt;&gt;{children}&lt;/&gt;;
+}</code></pre>
+      <ul>
+        <li>Сейчас любой человек без логина может открыть <code>/</code>, <code>/submit/...</code>, <code>/messages</code> — данные у него не загрузятся (API вернёт <code>401</code>), но страница откроется.</li>
+        <li>Как починить: раскомментировать две строки — и при отсутствии <code>user</code> будет редирект на <code>/login</code>.</li>
+        <li>Связь с <code>api.ts:13</code>: даже если <code>ProtectedRoute</code> сломан, перехватчик всё равно отправит на <code>/login</code> при первом же <code>401</code> — вторая линия защиты.</li>
+      </ul>
+    </section>
+
+    <!-- PART F -->
+    <section class="block" id="partF">
+      <div class="block-head">
+        <input type="checkbox" data-id="partF">
+        <h3>Часть F · Мини-квиз (с ответами)</h3>
+      </div>
+
+      <details>
+        <summary>1. Зачем нужен selectinload(Post.author) в posts.py и что будет без него?</summary>
+        <div class="answer">Без него при обращении <code>post.author</code> SQLAlchemy сделает отдельный запрос на каждый пост (N+1). <code>selectinload</code> загружает всех авторов одним дополнительным <code>IN (...)</code>-запросом.</div>
+      </details>
+
+      <details>
+        <summary>2. Чем 401 отличается от 403?</summary>
+        <div class="answer"><code>401</code> — «я не знаю, кто ты» (нет токена или он невалиден), его бросает <code>get_current_user</code>. <code>403</code> — «я знаю тебя, но это не твой объект» (<code>post.author_id != current_user.id</code>, <code>posts.py:137</code>).</div>
+      </details>
+
+      <details>
+        <summary>3. Что означает parent_id = None у комментария?</summary>
+        <div class="answer">Это комментарий верхнего уровня (ответ на пост, а не на другой комментарий). У ответа <code>parent_id</code> равен <code>id</code> родителя.</div>
+      </details>
+
+      <details>
+        <summary>4. Где фронтенд хранит токен и почему именно там?</summary>
+        <div class="answer">В <code>localStorage</code> (<code>authStore.ts:20</code>). Он переживает перезагрузку страницы, и axios (интерсептор <code>api.ts:7</code>) может прочитать его без повторного логина.</div>
+      </details>
+
+      <details>
+        <summary>5. Как axios добавляет заголовок Authorization?</summary>
+        <div class="answer">Через request interceptor (<code>api.ts:7</code>): перед каждым запросом читает токен из <code>localStorage</code> и подставляет <code>Authorization: Bearer &lt;токен&gt;</code>.</div>
+      </details>
+
+      <details>
+        <summary>6. Почему POST /posts/vote объявлен раньше GET /posts/{post_id}?</summary>
+        <div class="answer">Иначе путь <code>/posts/vote</code> совпал бы с шаблоном <code>/posts/{post_id}</code>, и FastAPI принял бы <code>vote</code> за <code>post_id</code>.</div>
+      </details>
+    </section>
+
+    <!-- PART G -->
+    <section class="block" id="partG">
+      <div class="block-head">
+        <input type="checkbox" data-id="partG">
+        <h3>Часть G · Подводные камни</h3>
+      </div>
+      <div class="note danger"><b>Общая БД и чужие объекты</b> — у всех одна база: ученики будут видеть посты друг друга. Это хорошо для демо <code>403</code> (нельзя удалить чужое), но объясни, почему «настоящая» соцсеть так не работает (изоляция пользователей).</div>
+      <div class="note"><b>Голосование — «тупой» пересчёт</b> (<code>posts.py:117-123</code>) — счётчики пересчитываются суммированием голосов; при гонке (два голоса одновременно) может разъехаться. Не углубляться, но упомянуть.</div>
+      <div class="note"><b>Lazy-load и <code>MissingGreenlet</code></b> — если убрать <code>selectinload</code>, при обращении к <code>author</code> в async-коде вылетит ошибка. У нас <code>selectinload</code> уже стоит — показать, где именно.</div>
+      <div class="note"><b><code>image_url</code>/<code>banner_url</code></b> — картинки по внешней ссылке; напомнить про <code>https</code> и что битые ссылки просто не отрисуются.</div>
+      <div class="note danger"><b><code>localStorage</code> не для секретов</b> — токен в браузере может прочитать любой скрипт; для учебного проекта ок, в проде думают о httpOnly-cookie.</div>
+    </section>
+
+    <!-- NEXT -->
+    <section class="block" id="next">
+      <div class="block-head">
+        <input type="checkbox" data-id="next">
+        <h3>Что дальше (занятие 3)</h3>
+      </div>
+      <ul>
+        <li><b>Занятие 3:</b> фронтенд целиком — лента (<code>HomePage.tsx</code>), создание поста (<code>CreatePostPage.tsx</code>), пост + комментарии (<code>PostPage.tsx</code>, <code>CommentTree.tsx</code>), голосование на карточке (<code>PostCard.tsx</code>).</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script>
+  // Checkbox persistence
+  const boxes = document.querySelectorAll('input[type=checkbox][data-id]');
+  const KEY = 'lesson2-progress';
+  const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+
+  boxes.forEach(box => {
+    box.checked = !!saved[box.dataset.id];
+    if (box.checked) box.closest('section.block').classList.add('done');
+    box.addEventListener('change', () => {
+      saved[box.dataset.id] = box.checked;
+      localStorage.setItem(KEY, JSON.stringify(saved));
+      box.closest('section.block').classList.toggle('done', box.checked);
+    });
+  });
+
+  // Timer
+  const clock = document.getElementById('clock');
+  let seconds = 0, timer = null;
+  function fmt(s) {
+    const m = String(Math.floor(s / 60)).padStart(2, '0');
+    const sec = String(s % 60).padStart(2, '0');
+    return m + ':' + sec;
+  }
+  function start() { if (timer) return; timer = setInterval(() => { seconds++; clock.textContent = fmt(seconds); }, 1000); }
+  function pause() { clearInterval(timer); timer = null; }
+  function reset() { pause(); seconds = 0; clock.textContent = fmt(0); }
+  document.getElementById('btnStart').addEventListener('click', start);
+  document.getElementById('btnPause').addEventListener('click', pause);
+  document.getElementById('btnReset').addEventListener('click', reset);
+</script>
+</body>
+</html>
